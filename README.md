@@ -1,37 +1,52 @@
-# bcc-crafting
+# BCC Craft for Feather
 
-> This crafting system brings a dynamic and immersive crafting experience for players! With features like category-specific *Craft Books*, XP-based progression, and detailed crafting summaries, this script will enhance the crafting journey for all players!
+BCC Craft provides configurable fixed stations for RedM. A station exposes
+recipes by tag, while Feather Inventory owns the transaction that consumes
+inputs and delivers the whole batch. This branch uses Feather Core, Inventory,
+Settings, Menu v2, Toolkit and Feather MySQL.
 
-# Features
-- **Craft Books for Categories**: Each crafting category is unlocked by using a specific *Craft Book*, offering a unique progression system based on discovery and crafting expertise.
-- **XP-Based Crafting System**: Players earn XP for every item they craft, with higher-tier items granting more XP. Leveling up unlocks new recipes and abilities.
-- **Detailed Inventory Checks**: Before crafting, the system checks if players have the necessary materials and enough inventory space. Crafted items are added after the process completes.
-- **Comprehensive Crafting Summary**: Players receive a detailed summary of items crafted, XP gained, and any level progression after every crafting session.
-- **Dynamic Categories**: Each category has its own set of items and recipes, which can be expanded easily via the config.
-- **Player-Friendly Interface**: A simple and intuitive menu system ensures easy navigation through crafting options using Feather Menu.
-- **In-Depth Webhooks**: Easily track player progress, crafting attempts, and more with built-in webhook functionality using BCC Utils.
-- **Version Checking**: Automatic version checking keeps the script up to date with the latest features and fixes using BCC Utils.
+## Configuration
 
-# How it works
-- Players must find and use *Craft Books* to unlock specific crafting categories.
-- Once unlocked, they can choose recipes from a menu and craft items using the materials they gather in-game.
-- XP is rewarded based on the items crafted, and leveling up unlocks new recipes and abilities.
-- A detailed summary of each crafting session is provided, including materials used, XP earned, and any level changes.
+- `config.lua` defines station coordinates, routing bucket, interaction and
+  work radius, and recipe tags. Recipe IDs are stable. Increment
+  `CatalogRevision` when editing recipe rules.
+- A recipe has inputs, outputs and optional presence-only tools in
+  `required`. Use existing Inventory item keys and ordinary stack definitions.
+  Keep labels in `translations/<locale>.lua`. The player's Feather Settings selection
+  controls the UI, with English fallback.
+- `demo_bench` offers Regular Revolver → Split Point Revolver, one for one.
+  `demo_campfire` is off by default. Its Minty Prime Beef recipe takes Prime
+  Beef and Wild Mint. All three keys match icons already in Feather Inventory.
+- `database/provisions.sql` is an optional catalog installation for the
+  campfire check. Run it against the Feather database and confirm the three
+  active stack definitions before enabling `demo_campfire`. It keeps
+  existing rows. The new provisions are registered as inventory stacks.
+  A food provider must define any eating behavior and effects.
 
-# How to install
-- Make sure dependencies are installed and updated
-- Simply ensure the script in your server! 
-- The database will automatically update, and you're ready to go!
+## Testing controls
 
-# Side Notes
-- The script uses *Craft Books* for each category. Players must use these in-game items to unlock different crafting categories, enhancing progression and exploration.
-- Want more customization? You can easily add more categories, recipes, and features via the config file.
-- Keep in mind: Always ensure there is enough inventory space and materials before crafting.
-- Need more help? Join the bcc discord here: https://discord.gg/VrZEEpBgZJ
+The server convar `bcc_craft_settlement` defaults to `0`, which allows recipe
+browsing but disables craft starts. Use `set bcc_craft_settlement 1` on an
+isolated test server for inventory-changing checks. Use
+`set bcc_craft_settlement 0` to return to preview. Both recipes are configured
+for three seconds per batch unit and at most five units.
 
-# Requirements
-- [vorp_core](https://github.com/VORPCORE/vorp-core-lua)
-- [vorp_inventory](https://github.com/VORPCORE/vorp_inventory-lua)
-- [vorp_character](https://github.com/VORPCORE/vorp_character-lua)
-- [feather-menu](https://github.com/FeatherFramework/feather-menu)
-- [bcc-utils](https://github.com/BryceCanyonCounty/bcc-utils)
+On startup, Craft creates `bcc_craft_settlements` and Inventory creates the
+exchange receipt table. The tables track settlement separately. Restarting
+Craft discards unsubmitted timers and resolves submitted operations using
+their saved request. An admitted Inventory transaction can finish during
+disconnect or shutdown. Check the receipt to determine what committed.
+
+The offline fixtures use Lua 5.4. From the resource root, supply the Craft
+root to `tests/server_spec.lua` and both the Craft and Menu v2 roots to
+`tests/client_spec.lua`. Live asset rendering, placement, inventory
+transactions and Gunsmith/Ammunition behavior require a RedM session.
+
+For the isolated development server, enable `bcc_craft_recovery_probe`
+alongside settlement and run `BccCraftProbeLostReply <serverId>` in the
+server console. It arms one successful craft for the player's current
+session for two minutes. Inventory commits real items and Craft leaves
+its submission pending. Restart Craft after the probe reports the commit.
+Expect the same operation ID to recover as committed without a second
+exchange. This simulates Craft losing its reply after an acknowledged
+Inventory commit. Disable the probe and settlement afterwards.

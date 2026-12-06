@@ -1,38 +1,32 @@
-fx_version 'adamant'
-games { 'rdr3' }
+fx_version 'cerulean'
+game 'rdr3'
 rdr3_warning 'I acknowledge that this is a prerelease build of RedM, and I am aware my resources *will* become incompatible once RedM ships.'
 lua54 'yes'
 
 author 'BCC Team @iseeyoucopy'
-
-description 'Advanced Craft Script using FeatherMenu.'
+description 'Fixed-station crafting for Feather Framework'
+version '2.0.0'
 
 shared_scripts {
-    'configs/*.lua',
-    'locale.lua',
-    'languages/*.lua'
-}
-
-client_scripts {
-    'client/functions.lua',
-    'client/client.lua',
-    'client/MenuSetup.lua'
+    'config.lua',
+    'shared/locale.lua',
+    'translations/*.lua'
 }
 
 server_scripts {
-    '@oxmysql/lib/MySQL.lua',
-    'server/functions.lua',
-    'server/dbUpdater.lua',
-    'server/server.lua'
+    '@feather-mysql/lib/DB.lua',
+    'server/catalog.lua',
+    'server/journal.lua',
+    'server/main.lua'
 }
 
-dependency {
-    'vorp_core',
-    'vorp_inventory',
-    'vorp_character',
-    'bcc-utils',
-    'feather-menu',
-    'feather-progressbar'
-}
+client_script 'client/main.lua'
 
-version '1.4.0'
+dependencies {
+    'feather-core',
+    'feather-inventory',
+    'feather-mysql',
+    'feather-settings',
+    'feather-menu-v2',
+    'feather-toolkit'
+}
